@@ -1,12 +1,15 @@
 import { useCallback, useState } from "react";
+import type { CSSProperties } from "react";
 import { DECK } from "./deck";
 import type { Draw } from "./deck";
 import { C } from "./palette";
 import { CardBack } from "./components/Card";
+import { Daily } from "./components/Daily";
 import { FlipCard } from "./components/FlipCard";
 import { Gallery } from "./components/Gallery";
 import { JournalView } from "./components/JournalView";
 import { saveEntry } from "./journal";
+import { playFlip, playShuffle, setSoundEnabled, soundEnabled } from "./sound";
 import { saveReadingImage } from "./shareImage";
 import { yesNoVerdict } from "./yesno";
 
@@ -30,11 +33,11 @@ const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 10:
 
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
-type View = "draw" | "gallery" | "journal";
+type View = "draw" | "daily" | "gallery" | "journal";
 
 function initialView(): View {
   const v = new URLSearchParams(window.location.search).get("view");
-  return v === "gallery" || v === "journal" ? v : "draw";
+  return v === "daily" || v === "gallery" || v === "journal" ? v : "draw";
 }
 
 export default function CuteTarot() {
@@ -51,6 +54,23 @@ export default function CuteTarot() {
   const [note, setNote] = useState("");
   const [savedToJournal, setSavedToJournal] = useState(false);
   const [savingImage, setSavingImage] = useState(false);
+  const [sound, setSound] = useState(soundEnabled);
+  const [focusMode, setFocusMode] = useState(false);
+
+  const toggleSound = () => {
+    setSound(s => {
+      setSoundEnabled(!s);
+      return !s;
+    });
+  };
+
+  /* focus mode: while a question is being typed, gently dim everything
+     that isn't part of the ritual */
+  const dim = (base?: CSSProperties): CSSProperties => ({
+    ...base,
+    opacity: focusMode ? 0.2 : 1,
+    transition: "opacity .6s ease",
+  });
 
   const spread = SPREADS.find(s => s.id === spreadId)!;
 
@@ -83,6 +103,7 @@ export default function CuteTarot() {
   const beginCut = () => {
     if (cutting) return;
     buzz(15);
+    playShuffle();
     setCutting(true);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.setTimeout(() => {
@@ -94,6 +115,7 @@ export default function CuteTarot() {
 
   const flip = (i: number) => {
     buzz(10);
+    playFlip();
     setFlipped(f => f.map((v, j) => (j === i ? true : v)));
     setSelected(i);
   };
@@ -130,26 +152,31 @@ export default function CuteTarot() {
     <div className="min-h-screen w-full" style={{ background: `radial-gradient(1200px 600px at 50% -10%, ${C.nightSoft}, ${C.night})`, fontFamily: "'Quicksand', system-ui, sans-serif", color: C.cream }}>
 
       {/* ambient stars */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true" style={dim()}>
         {[["8%","12%",0],["22%","30%",1.1],["78%","10%",0.4],["90%","34%",1.6],["64%","22%",0.8],["36%","8%",2],["12%","55%",1.3],["88%","62%",0.2]].map(([l,t,d],i)=>(
           <span key={i} className="twinkle absolute text-xs" style={{ left: l, top: t, animationDelay: `${d}s`, color: C.gold }}>✦</span>
         ))}
       </div>
 
       <div className="relative max-w-2xl mx-auto px-4 pb-16 pt-5 sm:pt-8">
-        <header className="text-center mb-4 sm:mb-6">
+        <button onClick={toggleSound} aria-pressed={sound} aria-label="Sound effects" title="Sound effects"
+          className="absolute right-4 top-4 z-10 w-9 h-9 rounded-full text-sm transition-transform active:scale-95"
+          style={dim({ background: "rgba(255,255,255,0.08)", border: "1.5px solid rgba(185,167,224,0.25)" })}>
+          {sound ? "🔊" : "🔇"}
+        </button>
+        <header className="text-center mb-4 sm:mb-6" style={dim()}>
           <div className="text-3xl sm:text-4xl mb-1" aria-hidden="true">🌙</div>
           <h1 className="text-4xl sm:text-5xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: C.cream }}>Pocket Tarot</h1>
           <p className="mt-1 text-sm" style={{ color: C.lavender }}>the deck is cute · the wisdom is real(ish)</p>
         </header>
 
         {/* view tabs */}
-        <div className="flex justify-center mb-4">
+        <div className="flex justify-center mb-4" style={dim()}>
           <div className="inline-flex rounded-full p-1" style={{ background: "rgba(255,255,255,0.08)" }} role="group" aria-label="View">
-            {([{ v: "draw", lbl: "Draw ✨" }, { v: "gallery", lbl: "Deck 🃏" }, { v: "journal", lbl: "Journal 📖" }] as const).map(({ v, lbl }) => (
+            {([{ v: "draw", lbl: "Draw ✨" }, { v: "daily", lbl: "Today 🌞" }, { v: "gallery", lbl: "Deck 🃏" }, { v: "journal", lbl: "Journal 📖" }] as const).map(({ v, lbl }) => (
               <button key={v} onClick={() => setView(v)}
                 aria-pressed={view === v}
-                className="px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
+                className="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
                 style={view === v ? { background: C.lavender, color: C.night } : { color: C.lavender }}>
                 {lbl}
               </button>
@@ -157,12 +184,13 @@ export default function CuteTarot() {
           </div>
         </div>
 
+        {view === "daily" && <Daily />}
         {view === "gallery" && <Gallery />}
         {view === "journal" && <JournalView />}
         {view === "draw" && (
           <>
             {/* spread picker + reversals toggle, one compact row */}
-            <div className="flex justify-center items-center gap-2 mb-5">
+            <div className="flex justify-center items-center gap-2 mb-5" style={dim()}>
               <div className="relative">
                 <select
                   value={spreadId}
@@ -198,6 +226,8 @@ export default function CuteTarot() {
                     type="text"
                     value={question}
                     onChange={e => setQuestion(e.target.value)}
+                    onFocus={() => setFocusMode(true)}
+                    onBlur={() => setFocusMode(false)}
                     maxLength={120}
                     placeholder="Hold a question in your heart…"
                     className="w-full px-4 py-2.5 rounded-full text-sm text-center"
@@ -317,7 +347,7 @@ export default function CuteTarot() {
           </>
         )}
 
-        <footer className="mt-10 text-center text-xs" style={{ color: "rgba(185,167,224,0.6)" }}>
+        <footer className="mt-10 text-center text-xs" style={dim({ color: "rgba(185,167,224,0.6)" })}>
           For cozy reflection, not prediction · all 78 cards, cute edition
         </footer>
       </div>
