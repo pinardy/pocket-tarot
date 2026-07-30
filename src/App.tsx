@@ -136,9 +136,9 @@ export default function CuteTarot() {
         ))}
       </div>
 
-      <div className="relative max-w-2xl mx-auto px-4 pb-16 pt-8">
-        <header className="text-center mb-6">
-          <div className="text-4xl mb-1" aria-hidden="true">🌙</div>
+      <div className="relative max-w-2xl mx-auto px-4 pb-16 pt-5 sm:pt-8">
+        <header className="text-center mb-4 sm:mb-6">
+          <div className="text-3xl sm:text-4xl mb-1" aria-hidden="true">🌙</div>
           <h1 className="text-4xl sm:text-5xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: C.cream }}>Pocket Tarot</h1>
           <p className="mt-1 text-sm" style={{ color: C.lavender }}>the deck is cute · the wisdom is real(ish)</p>
         </header>
@@ -161,31 +161,33 @@ export default function CuteTarot() {
         {view === "journal" && <JournalView />}
         {view === "draw" && (
           <>
-            {/* spread picker */}
-            <div className="flex flex-wrap justify-center gap-2 mb-3" role="group" aria-label="Spread type">
-              {SPREADS.map(s => (
-                <button key={s.id} onClick={() => { setSpreadId(s.id); reset(); }}
-                  aria-pressed={spreadId === s.id}
-                  className="px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
-                  style={spreadId === s.id ? { background: C.gold, color: C.night } : { color: C.lavender, background: "rgba(255,255,255,0.08)" }}>
-                  {s.name}
-                </button>
-              ))}
-            </div>
-
-            {/* reversals toggle */}
-            <div className="flex justify-center mb-6">
-              <button onClick={toggleReversals} aria-pressed={reversals}
-                className="text-xs font-semibold px-3 py-1 rounded-full transition-colors"
-                style={{ color: reversals ? C.blush : "rgba(185,167,224,0.6)", background: "rgba(255,255,255,0.06)" }}>
-                Reversed cards: {reversals ? "on ↺" : "off"}
+            {/* spread picker + reversals toggle, one compact row */}
+            <div className="flex justify-center items-center gap-2 mb-5">
+              <div className="relative">
+                <select
+                  value={spreadId}
+                  onChange={e => { setSpreadId(e.target.value); reset(); }}
+                  aria-label="Spread type"
+                  className="appearance-none pl-4 pr-9 py-2 rounded-full text-sm font-semibold cursor-pointer"
+                  style={{ background: "rgba(255,255,255,0.08)", color: C.gold, border: "1.5px solid rgba(185,167,224,0.4)" }}
+                >
+                  {SPREADS.map(s => (
+                    <option key={s.id} value={s.id} style={{ color: C.night, background: C.cream }}>{s.name}</option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs" style={{ color: C.lavender }} aria-hidden="true">▾</span>
+              </div>
+              <button onClick={toggleReversals} aria-pressed={reversals} aria-label="Reversed cards" title="Allow reversed cards"
+                className="text-xs font-semibold px-3 py-2 rounded-full transition-colors"
+                style={{ color: reversals ? C.blush : "rgba(185,167,224,0.6)", background: "rgba(255,255,255,0.06)", border: "1.5px solid rgba(185,167,224,0.25)" }}>
+                ↺ {reversals ? "on" : "off"}
               </button>
             </div>
 
             {/* stage: idle — deck + question input */}
             {stage === "idle" && (
-              <div className="flex flex-col items-center gap-6 py-6">
-                <div className="relative w-36" style={{ aspectRatio: "2/3" }}>
+              <div className="flex flex-col items-center gap-4 sm:gap-6 py-1 sm:py-6">
+                <div className="relative w-24 sm:w-36" style={{ aspectRatio: "2/3" }}>
                   <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ transform: "rotate(-7deg) translateX(-10px)", opacity: 0.5 }}><CardBack /></div>
                   <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ transform: "rotate(5deg) translateX(8px)", opacity: 0.75 }}><CardBack /></div>
                   <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ boxShadow: "0 12px 28px rgba(0,0,0,0.4)" }}><CardBack /></div>
