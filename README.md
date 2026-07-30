@@ -29,16 +29,22 @@ prompt appears in `preview`/production builds (not `dev`). Deploy the
 ## PWA features
 
 - **Installable** — manifest with 192/512 + maskable icons, standalone display
-- **Offline** — precached app shell; Google Fonts runtime-cached (CacheFirst)
+- **Offline** — precached app shell + self-hosted fonts (@fontsource); fully offline from first load
 - **Auto-update** — new deploys refresh the service worker automatically
 
 ## Project layout
 
 ```
-src/App.tsx      the whole app: deck data, SVG art, watercolour filters, UI
-src/index.css    fonts, Tailwind, keyframes, reduced-motion rules
-vite.config.ts   PWA manifest + workbox caching config
-public/icons/    generated app icons
+src/App.tsx                  main UI: tabs, spreads, question prompt, meaning panel
+src/deck.ts                  card types + all 22 Major Arcana meanings
+src/palette.ts               shared colours
+src/motifs.tsx               SVG art: kawaii faces, card illustrations, watercolour filters
+src/components/Card.tsx      CardFront / CardBack rendering
+src/components/FlipCard.tsx  3D flip interaction
+src/components/Gallery.tsx   browse-the-deck grid + detail dialog
+src/index.css                self-hosted fonts, Tailwind, keyframes, focus + reduced-motion rules
+vite.config.ts               PWA manifest + workbox config
+public/icons/                generated app icons
 ```
 
 ## Tuning the watercolour look
