@@ -58,8 +58,12 @@ export async function saveReadingImage(draws: Draw[], labels: (string | null)[],
   }));
 
   const questionH = qLines.length ? qLines.length * 24 + 12 : 0;
-  const cardsTop = 64 + questionH + (hasLabels ? 22 : 8);
-  const cardsBottom = cardsTop + cardH;
+  const perRow = Math.min(3, draws.length);
+  const rows = Math.ceil(draws.length / perRow);
+  const rowLabelH = hasLabels ? 22 : 8;
+  const rowH = rowLabelH + cardH + 14;
+  const cardsTop = 64 + questionH;
+  const cardsBottom = cardsTop + rows * rowH - 14;
   const meaningsH = blocks.reduce((h, b) => h + 68 + b.lines.length * 20, 0);
   const H = cardsBottom + 40 + meaningsH + 40;
 
@@ -93,23 +97,27 @@ export async function saveReadingImage(draws: Draw[], labels: (string | null)[],
   qLines.forEach((l, i) => ctx.fillText(l, W / 2, 80 + i * 24));
 
   const gap = 22;
-  let x = (W - (draws.length * cardW + (draws.length - 1) * gap)) / 2;
   draws.forEach((d, i) => {
+    const row = Math.floor(i / perRow);
+    const col = i % perRow;
+    const inThisRow = Math.min(perRow, draws.length - row * perRow);
+    const rowW = inThisRow * cardW + (inThisRow - 1) * gap;
+    const x = (W - rowW) / 2 + col * (cardW + gap);
+    const yTop = cardsTop + row * rowH + rowLabelH;
     if (labels[i]) {
       ctx.font = sans(11, 700);
       ctx.fillStyle = C.lavender;
-      ctx.fillText(labels[i]!.toUpperCase(), x + cardW / 2, cardsTop - 8);
+      ctx.fillText(labels[i]!.toUpperCase(), x + cardW / 2, yTop - 8);
     }
     if (d.reversed) {
       ctx.save();
-      ctx.translate(x + cardW / 2, cardsTop + cardH / 2);
+      ctx.translate(x + cardW / 2, yTop + cardH / 2);
       ctx.rotate(Math.PI);
       ctx.drawImage(images[i], -cardW / 2, -cardH / 2, cardW, cardH);
       ctx.restore();
     } else {
-      ctx.drawImage(images[i], x, cardsTop, cardW, cardH);
+      ctx.drawImage(images[i], x, yTop, cardW, cardH);
     }
-    x += cardW + gap;
   });
 
   let my = cardsBottom + 40;

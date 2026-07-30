@@ -22,7 +22,10 @@ const SPREADS: Spread[] = [
   { id: "ppf", name: "Past · Present · Future", labels: ["Past", "Present", "Future"] },
   { id: "soa", name: "Situation · Obstacle · Advice", labels: ["Situation", "Obstacle", "Advice"] },
   { id: "mbs", name: "Mind · Body · Spirit", labels: ["Mind", "Body", "Spirit"] },
+  { id: "celtic", name: "Celtic Cross", labels: ["Present", "Challenge", "Foundation", "Past", "Crown", "Near Future", "Self", "Environment", "Hopes & Fears", "Outcome"] },
 ];
+
+const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 10: "ten cards" };
 
 /* cards too ambiguous for a straight yes/no, whichever way up */
 const MAYBE_CARDS = new Set([
@@ -212,7 +215,7 @@ export default function CuteTarot() {
                 <button onClick={() => drawCards(spread.labels.length, reversals)}
                   className="px-8 py-3 rounded-full text-base font-bold transition-transform active:scale-95"
                   style={{ background: C.gold, color: C.night, boxShadow: `0 6px 20px rgba(242,200,121,0.35)`, fontFamily: "'Quicksand', sans-serif" }}>
-                  Draw {spread.labels.length === 3 ? "three cards" : "a card"} ✨
+                  Draw {COUNT_WORDS[spread.labels.length] ?? `${spread.labels.length} cards`} ✨
                 </button>
                 <p className="text-xs text-center max-w-xs" style={{ color: C.lavender }}>
                   Take a breath, hold a question in mind, and tap when it feels right.
@@ -264,7 +267,7 @@ export default function CuteTarot() {
                         <h2 className="text-2xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
                           {sel.card.n}{sel.reversed ? " (reversed)" : ""}
                         </h2>
-                        {spread.labels.length === 3 && selected != null && <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>{spread.labels[selected]}</span>}
+                        {selected != null && spread.labels[selected] && <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>{spread.labels[selected]}</span>}
                       </div>
                       <div className="flex flex-wrap gap-2 mt-3">
                         {sel.card.kw.map(k => (
