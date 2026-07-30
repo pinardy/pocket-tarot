@@ -25,9 +25,22 @@ const SECTIONS = DECK.reduce<{ key: string; title: string; cards: { card: (typeo
 export function Gallery() {
   const [open, setOpen] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [showTop, setShowTop] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 600);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  };
 
   useEffect(() => {
     if (open === null) return;
@@ -93,6 +106,17 @@ export function Gallery() {
           </ul>
         </section>
       ))}
+
+      {showTop && (
+        <button
+          onClick={scrollToTop}
+          aria-label="Back to top"
+          className="back-to-top fixed bottom-5 right-4 z-40 w-11 h-11 rounded-full text-lg font-bold transition-transform active:scale-95"
+          style={{ background: C.lavender, color: C.night, boxShadow: "0 6px 18px rgba(0,0,0,0.4)" }}
+        >
+          ↑
+        </button>
+      )}
 
       {card && (
         <div
