@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { DECK } from "../deck";
 import { C } from "../palette";
-import { CardFront } from "./Card";
+import { CardBack, CardFront } from "./Card";
+import { playFlip } from "../sound";
 
 const SECTION_TITLES: Record<string, string> = {
   major: "Major Arcana ✨",
@@ -26,6 +27,7 @@ export function Gallery() {
   const [open, setOpen] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [showTop, setShowTop] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -41,6 +43,17 @@ export function Gallery() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   };
+
+  /* the dialog's card starts face-down and flips over once the dialog mounts */
+  useEffect(() => {
+    if (open === null) {
+      setRevealed(false);
+      return;
+    }
+    playFlip();
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setRevealed(true)));
+    return () => cancelAnimationFrame(id);
+  }, [open]);
 
   useEffect(() => {
     if (open === null) return;
@@ -129,12 +142,19 @@ export function Gallery() {
             role="dialog"
             aria-modal="true"
             aria-label={card.n}
-            className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl p-5 sm:p-6"
+            className="dialog-pop w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl p-5 sm:p-6"
             style={{ background: "rgba(255,246,232,0.98)", color: C.ink, boxShadow: "0 18px 50px rgba(0,0,0,0.5)" }}
           >
             <div className="flex items-start gap-4">
-              <div className="w-24 sm:w-28 shrink-0 rounded-xl overflow-hidden" style={{ aspectRatio: "2/3", boxShadow: "0 6px 16px rgba(0,0,0,0.25)" }}>
-                <CardFront card={card} index={open!} idPrefix="d" />
+              <div className="w-24 sm:w-28 shrink-0" style={{ aspectRatio: "2/3", perspective: "700px" }}>
+                <div className="flip-inner relative w-full h-full" style={{ transformStyle: "preserve-3d", WebkitTransformStyle: "preserve-3d", transition: "transform .55s cubic-bezier(.4,.1,.2,1.2)", transform: revealed ? "rotateY(180deg)" : "rotateY(0deg)" }}>
+                  <div className="absolute inset-0 rounded-xl overflow-hidden" style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", boxShadow: "0 6px 16px rgba(0,0,0,0.25)" }}>
+                    <CardBack />
+                  </div>
+                  <div className="absolute inset-0 rounded-xl overflow-hidden" style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: "rotateY(180deg)", boxShadow: "0 6px 16px rgba(0,0,0,0.25)" }}>
+                    <CardFront card={card} index={open!} idPrefix="d" />
+                  </div>
+                </div>
               </div>
               <div className="min-w-0">
                 <h2 className="text-2xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{card.n}</h2>

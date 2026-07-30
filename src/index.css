@@ -43,6 +43,20 @@ body {
   contain-intrinsic-size: 96px 144px;
 }
 
+.dialog-pop {
+  animation: dialog-pop 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.1);
+}
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .back-to-top {
   animation: rise-in 0.25s ease-out;
 }

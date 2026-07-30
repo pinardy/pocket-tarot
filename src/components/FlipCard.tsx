@@ -21,11 +21,11 @@ export function FlipCard({ draw, flipped, onFlip, label, dealt, delay }: FlipCar
         className="relative w-32 sm:w-36 rounded-2xl"
         style={{ aspectRatio: "2/3", perspective: "900px", boxShadow: "0 10px 24px rgba(0,0,0,0.35)" }}
       >
-        <div className="flip-inner absolute inset-0" style={{ transformStyle: "preserve-3d", transition: "transform .6s cubic-bezier(.4,.1,.2,1.2)", transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}>
-          <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ backfaceVisibility: "hidden" }}>
+        <div className="flip-inner absolute inset-0" style={{ transformStyle: "preserve-3d", WebkitTransformStyle: "preserve-3d", transition: "transform .6s cubic-bezier(.4,.1,.2,1.2)", transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}>
+          <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
             <CardBack />
           </div>
-          <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ backfaceVisibility: "hidden", transform: `rotateY(180deg) ${draw.reversed ? "rotate(180deg)" : ""}` }}>
+          <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: `rotateY(180deg) ${draw.reversed ? "rotate(180deg)" : ""}` }}>
             <CardFront card={draw.card} index={draw.index} />
           </div>
         </div>
