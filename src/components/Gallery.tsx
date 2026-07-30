@@ -24,6 +24,7 @@ const SECTIONS = DECK.reduce<{ key: string; title: string; cards: { card: (typeo
 
 export function Gallery() {
   const [open, setOpen] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -45,19 +46,40 @@ export function Gallery() {
 
   const card = open !== null ? DECK[open] : null;
 
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? SECTIONS.map(s => ({
+        ...s,
+        cards: s.cards.filter(({ card: c }) =>
+          c.n.toLowerCase().includes(q) || c.kw.some(k => k.toLowerCase().includes(q))),
+      })).filter(s => s.cards.length > 0)
+    : SECTIONS;
+
   return (
     <div className="flex flex-col items-center gap-6">
       <p className="text-xs text-center max-w-xs" style={{ color: C.lavender }}>
         All 78 cards. Tap a card to read its meanings.
       </p>
-      {SECTIONS.map(section => (
+      <input
+        type="search"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder="Search cards… (name or keyword)"
+        aria-label="Search cards by name or keyword"
+        className="w-full max-w-xs px-4 py-2.5 rounded-full text-sm text-center"
+        style={{ background: "rgba(255,255,255,0.1)", color: C.cream, border: "1.5px solid rgba(185,167,224,0.4)" }}
+      />
+      {filtered.length === 0 && (
+        <p className="text-sm py-6" style={{ color: C.lavender }}>No cards match “{query.trim()}” 🌫️</p>
+      )}
+      {filtered.map(section => (
         <section key={section.key} className="w-full flex flex-col items-center gap-3">
           <h2 className="text-xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: C.cream }}>
             {section.title}
           </h2>
           <ul className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 list-none p-0 m-0">
             {section.cards.map(({ card: c, index: i }) => (
-              <li key={c.n}>
+              <li key={c.n} className="gallery-card">
                 <button
                   onClick={e => { triggerRef.current = e.currentTarget; setOpen(i); }}
                   aria-label={`${c.n} — view meaning`}

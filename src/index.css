@@ -37,6 +37,12 @@ body {
   100% { transform: translate(4px, 2px) rotate(0deg); }
 }
 
+/* off-screen gallery cards skip layout/paint — 78 filtered SVGs is real GPU work */
+.gallery-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 96px 144px;
+}
+
 .twinkle {
   animation: tw 2.8s ease-in-out infinite;
 }
