@@ -37,8 +37,15 @@ function verdictFor(d: Draw): string {
 
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
+type View = "draw" | "gallery" | "journal";
+
+function initialView(): View {
+  const v = new URLSearchParams(window.location.search).get("view");
+  return v === "gallery" || v === "journal" ? v : "draw";
+}
+
 export default function CuteTarot() {
-  const [view, setView] = useState<"draw" | "gallery" | "journal">("draw");
+  const [view, setView] = useState<View>(initialView);
   const [spreadId, setSpreadId] = useState("single");
   const [stage, setStage] = useState<"idle" | "cut" | "reading">("idle");
   const [cutting, setCutting] = useState(false);

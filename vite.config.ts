@@ -31,6 +31,26 @@ export default defineConfig({
             type: "image/png",
             purpose: "maskable"
           }
+        ],
+        shortcuts: [
+          {
+            name: "Draw a card",
+            short_name: "Draw",
+            url: "/pocket-tarot/?view=draw",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }]
+          },
+          {
+            name: "Browse the deck",
+            short_name: "Deck",
+            url: "/pocket-tarot/?view=gallery",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }]
+          },
+          {
+            name: "Reading journal",
+            short_name: "Journal",
+            url: "/pocket-tarot/?view=journal",
+            icons: [{ src: "icons/icon-192.png", sizes: "192x192", type: "image/png" }]
+          }
         ]
       },
       workbox: {
