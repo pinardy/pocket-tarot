@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { JSX } from "react";
-import type { MotifKey, Mood } from "./deck";
+import type { MotifKey, Mood, Suit, TarotCard } from "./deck";
 import { C } from "./palette";
 
 /* ---------- kawaii face ---------- */
@@ -259,4 +259,144 @@ export function WCDefs({ id, seed = 0 }: { id: string; seed?: number }) {
       </filter>
     </defs>
   );
+}
+
+/* ---------- minor arcana pip machinery ----------
+   Each suit has one symbol drawn centred on (0,0) within roughly ±20 units.
+   Number cards arrange copies in classic pip layouts; the Ace is one big
+   symbol with a face; courts add a rank accessory (beret/pennant/tiara/crown). */
+function CupSymbol() {
+  return (
+    <g>
+      <path d="M-15 -4 h30 v8 a15 12 0 0 1 -30 0 Z" fill="#fff" />
+      <path d="M15 0 q9 1 5 9 q-2 4 -6 3" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      <ellipse cx="0" cy="-4" rx="15" ry="3.5" fill={C.gold} />
+      <path d="M-3 -12 q3 -4 0 -9" fill="none" stroke={C.lavender} strokeWidth="2.5" strokeLinecap="round" opacity="0.9" />
+    </g>
+  );
+}
+
+function WandSymbol() {
+  return (
+    <g>
+      <line x1="-10" y1="16" x2="8" y2="-10" stroke="#C9A26B" strokeWidth="4" strokeLinecap="round" />
+      <path d="M10 -21 L12 -15.8 L17.6 -15.5 L13.2 -11.9 L14.7 -6.5 L10 -9.6 L5.3 -6.5 L6.8 -11.9 L2.4 -15.5 L8 -15.8 Z" fill={C.gold} />
+      <circle cx="-2" cy="-16" r="1.6" fill="#fff" />
+      <circle cx="18" cy="-4" r="1.6" fill="#fff" />
+    </g>
+  );
+}
+
+function SwordSymbol() {
+  return (
+    <g>
+      <circle cx="0" cy="-17" r="3.5" fill={C.gold} />
+      <rect x="-2.5" y="-15" width="5" height="6" rx="2" fill="#C9A26B" />
+      <rect x="-10" y="-9.5" width="20" height="4" rx="2" fill={C.gold} />
+      <path d="M-3.5 -5 L3.5 -5 L3.5 11 L0 17 L-3.5 11 Z" fill="#EDEAF6" stroke={C.lavender} strokeWidth="1" />
+    </g>
+  );
+}
+
+function PentacleSymbol() {
+  return (
+    <g>
+      <circle cx="0" cy="0" r="11" fill={C.gold} />
+      <circle cx="0" cy="0" r="8" fill="#FFDFA8" />
+      <path d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8 Z" fill="#C9A26B" />
+    </g>
+  );
+}
+
+const SUIT_SYMBOL: Record<Suit, () => JSX.Element> = {
+  cups: CupSymbol,
+  wands: WandSymbol,
+  swords: SwordSymbol,
+  pentacles: PentacleSymbol,
+};
+
+/* where the kawaii face sits on a big (scaled-up) suit symbol, and how small */
+const FACE_ON_SYMBOL: Record<Suit, { dx: number; dy: number; s: number }> = {
+  cups: { dx: 0, dy: 12, s: 0.55 },
+  wands: { dx: 22, dy: -29, s: 0.38 },
+  swords: { dx: 0, dy: 8, s: 0.4 },
+  pentacles: { dx: 0, dy: 0, s: 0.5 },
+};
+
+const PIP_XY: Record<number, [number, number][]> = {
+  2: [[100, 105], [100, 185]],
+  3: [[100, 95], [68, 185], [132, 185]],
+  4: [[68, 105], [132, 105], [68, 185], [132, 185]],
+  5: [[68, 100], [132, 100], [100, 145], [68, 190], [132, 190]],
+  6: [[68, 95], [132, 95], [68, 145], [132, 145], [68, 195], [132, 195]],
+  7: [[68, 95], [132, 95], [100, 120], [68, 145], [132, 145], [68, 195], [132, 195]],
+  8: [[68, 88], [132, 88], [68, 124], [132, 124], [68, 160], [132, 160], [68, 196], [132, 196]],
+  9: [[64, 95], [100, 95], [136, 95], [64, 145], [100, 145], [136, 145], [64, 195], [100, 195], [136, 195]],
+  10: [[64, 85], [136, 85], [64, 122], [136, 122], [64, 159], [136, 159], [64, 196], [136, 196], [100, 103], [100, 178]],
+};
+
+function CourtAccessory({ rank }: { rank: number }) {
+  switch (rank) {
+    case 11: return ( // Page: a jaunty beret
+      <g transform="rotate(-8 100 96)">
+        <ellipse cx="100" cy="96" rx="16" ry="7" fill={C.blush} />
+        <circle cx="100" cy="88" r="2.5" fill={C.blush} />
+      </g>);
+    case 12: return ( // Knight: a little pennant
+      <g>
+        <line x1="128" y1="80" x2="128" y2="128" stroke={C.ink} strokeWidth="3" strokeLinecap="round" />
+        <path d="M128 82 l-26 7 l26 7 Z" fill={C.blush} />
+      </g>);
+    case 13: return ( // Queen: a tiara
+      <g>
+        <path d="M84 102 q16 8 32 0" fill="none" stroke={C.gold} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="86" cy="96" r="4" fill={C.gold} />
+        <circle cx="100" cy="90" r="5" fill={C.gold} />
+        <circle cx="114" cy="96" r="4" fill={C.gold} />
+        <circle cx="100" cy="89" r="1.8" fill={C.blush} />
+      </g>);
+    case 14: return ( // King: a proper crown
+      <g>
+        <path d="M82 106 L86 88 L100 98 L114 88 L118 106 Z" fill={C.gold} />
+        <circle cx="86" cy="86" r="2.5" fill={C.gold} />
+        <circle cx="114" cy="86" r="2.5" fill={C.gold} />
+        <circle cx="100" cy="102" r="2" fill={C.blush} />
+      </g>);
+    default: return null;
+  }
+}
+
+export function PipMotif({ suit, rank }: { suit: Suit; rank: number }) {
+  const Symbol = SUIT_SYMBOL[suit];
+  const face = FACE_ON_SYMBOL[suit];
+  if (rank === 1) { // Ace: one big symbol, one small face
+    return (
+      <g>
+        <g transform="translate(100 142) scale(2.2)"><Symbol /></g>
+        <Face x={100 + face.dx * 2.2 / 1.9} y={142 + face.dy * 2.2 / 1.9} s={face.s} />
+      </g>
+    );
+  }
+  if (rank >= 11) { // courts: accessory + big symbol with a face
+    return (
+      <g>
+        <CourtAccessory rank={rank} />
+        <g transform="translate(100 158) scale(1.9)"><Symbol /></g>
+        <Face x={100 + face.dx} y={158 + face.dy} s={face.s} mood={rank === 12 ? "open" : "happy"} />
+      </g>
+    );
+  }
+  const scale = rank <= 3 ? 1 : rank <= 6 ? 0.85 : 0.7;
+  return (
+    <g>
+      {PIP_XY[rank].map(([x, y], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${scale})`}><Symbol /></g>
+      ))}
+    </g>
+  );
+}
+
+/* single entry point: majors use their hand-drawn motif, minors use pips */
+export function CardArt({ card }: { card: TarotCard }) {
+  return card.m ? <Motif m={card.m} /> : <PipMotif suit={card.suit!} rank={card.rank!} />;
 }

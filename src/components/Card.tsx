@@ -1,9 +1,9 @@
 import type { TarotCard } from "../deck";
-import { C, CARD_BGS } from "../palette";
-import { Face, Motif, Sparkles, WCDefs } from "../motifs";
+import { C, CARD_BGS, SUIT_BGS } from "../palette";
+import { CardArt, Face, Sparkles, WCDefs } from "../motifs";
 
 export function CardFront({ card, index, idPrefix = "f" }: { card: TarotCard; index: number; idPrefix?: string }) {
-  const tint = CARD_BGS[index % CARD_BGS.length];
+  const tint = card.suit ? SUIT_BGS[card.suit] : CARD_BGS[index % CARD_BGS.length];
   const id = `${idPrefix}${index}`;
   return (
     <svg viewBox="0 0 200 300" className="w-full h-full block">
@@ -18,18 +18,18 @@ export function CardFront({ card, index, idPrefix = "f" }: { card: TarotCard; in
           <ellipse cx="20" cy="270" rx="42" ry="36" fill={tint} opacity="0.6" />
         </g>
         {/* pigment bleeding out from under the motif */}
-        <g filter={`url(#bleed-${id})`} opacity="0.4"><Motif m={card.m} /></g>
+        <g filter={`url(#bleed-${id})`} opacity="0.4"><CardArt card={card} /></g>
         {/* the painted layer */}
         <g filter={`url(#wc-${id})`}>
           <Sparkles seed={index + 3} />
-          <Motif m={card.m} />
+          <CardArt card={card} />
         </g>
         {/* paper tooth */}
         <rect width="200" height="300" filter={`url(#grain-${id})`} opacity="0.45" />
       </g>
       {/* wobbly hand-inked frame */}
       <rect x="9" y="9" width="182" height="282" rx="10" fill="none" stroke="#8A7360" strokeWidth="1.4" opacity="0.55" filter={`url(#wc-${id})`} />
-      <text x="100" y="263" textAnchor="middle" fontSize="20" fontStyle="italic" fontWeight="600" fill="#4A3A2E" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{card.n}</text>
+      <text x="100" y="263" textAnchor="middle" fontSize={card.n.length > 15 ? 15 : 20} fontStyle="italic" fontWeight="600" fill="#4A3A2E" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{card.n}</text>
       <text x="100" y="282" textAnchor="middle" fontSize="10" letterSpacing="2" fill="#4A3A2E" opacity="0.5" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>· ✦ ·</text>
     </svg>
   );

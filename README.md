@@ -1,10 +1,13 @@
 # 🌙 Pocket Tarot
 
 A cute watercolour tarot deck as an installable Progressive Web App.
-All 22 Major Arcana are drawn in code as SVG — kawaii characters painted
-with watercolour-style filters (displaced brush edges, pigment bleed,
-paper grain). Draw a single card or a Past · Present · Future spread,
-flip the cards, and read upright/reversed meanings.
+All 78 cards are drawn in code as SVG — kawaii Major Arcana characters
+and parametric Minor Arcana pips (teacups, star wands, tiny swords,
+lucky coins) painted with watercolour-style filters (displaced brush
+edges, pigment bleed, paper grain). Cut the deck, draw one of five
+spreads (single, Yes/No, Past·Present·Future, Situation·Obstacle·Advice,
+Mind·Body·Spirit), flip the cards, read upright/reversed meanings, save
+readings to a local journal, or export them as a shareable PNG.
 
 Built with **Vite + React + TypeScript + Tailwind CSS v4 + vite-plugin-pwa**.
 
@@ -35,16 +38,19 @@ prompt appears in `preview`/production builds (not `dev`). Deploy the
 ## Project layout
 
 ```
-src/App.tsx                  main UI: tabs, spreads, question prompt, meaning panel
-src/deck.ts                  card types + all 22 Major Arcana meanings
-src/palette.ts               shared colours
-src/motifs.tsx               SVG art: kawaii faces, card illustrations, watercolour filters
-src/components/Card.tsx      CardFront / CardBack rendering
-src/components/FlipCard.tsx  3D flip interaction
-src/components/Gallery.tsx   browse-the-deck grid + detail dialog
-src/index.css                self-hosted fonts, Tailwind, keyframes, focus + reduced-motion rules
-vite.config.ts               PWA manifest + workbox config
-public/icons/                generated app icons
+src/App.tsx                    main UI: tabs, spreads, cut-the-deck, question, meaning panel
+src/deck.ts                    card types + all 78 card meanings
+src/palette.ts                 shared colours + suit tints
+src/motifs.tsx                 SVG art: kawaii faces, major motifs, minor pips, watercolour filters
+src/journal.ts                 localStorage reading journal
+src/shareImage.ts              reading → PNG canvas export
+src/components/Card.tsx        CardFront / CardBack rendering
+src/components/FlipCard.tsx    3D flip interaction
+src/components/Gallery.tsx     browse-the-deck grid (by suit) + detail dialog
+src/components/JournalView.tsx saved readings list
+src/index.css                  self-hosted fonts, Tailwind, keyframes, focus + reduced-motion rules
+vite.config.ts                 PWA manifest + workbox config
+public/icons/                  generated app icons
 ```
 
 ## Tuning the watercolour look

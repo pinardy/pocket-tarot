@@ -19,6 +19,24 @@ body {
   outline-offset: 3px;
 }
 
+/* cut-the-deck: top half lifts away and settles back on the bottom half */
+.cut-top {
+  animation: cut-top 0.65s ease-in-out forwards;
+}
+@keyframes cut-top {
+  0% { transform: none; }
+  45% { transform: translate(72px, -16px) rotate(9deg); }
+  100% { transform: translate(3px, 10px) rotate(0deg); }
+}
+.cut-bottom {
+  animation: cut-bottom 0.65s ease-in-out forwards;
+}
+@keyframes cut-bottom {
+  0% { transform: translate(7px, 7px); }
+  45% { transform: translate(-34px, 12px) rotate(-6deg); }
+  100% { transform: translate(4px, 2px) rotate(0deg); }
+}
+
 .twinkle {
   animation: tw 2.8s ease-in-out infinite;
 }

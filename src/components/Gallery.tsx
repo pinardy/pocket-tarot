@@ -3,6 +3,25 @@ import { DECK } from "../deck";
 import { C } from "../palette";
 import { CardFront } from "./Card";
 
+const SECTION_TITLES: Record<string, string> = {
+  major: "Major Arcana ✨",
+  cups: "Cups ☕",
+  wands: "Wands 🎇",
+  swords: "Swords ⚔️",
+  pentacles: "Pentacles 🪙",
+};
+
+const SECTIONS = DECK.reduce<{ key: string; title: string; cards: { card: (typeof DECK)[number]; index: number }[] }[]>((acc, card, index) => {
+  const key = card.suit ?? "major";
+  let section = acc.find(s => s.key === key);
+  if (!section) {
+    section = { key, title: SECTION_TITLES[key], cards: [] };
+    acc.push(section);
+  }
+  section.cards.push({ card, index });
+  return acc;
+}, []);
+
 export function Gallery() {
   const [open, setOpen] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -29,22 +48,29 @@ export function Gallery() {
   return (
     <div className="flex flex-col items-center gap-6">
       <p className="text-xs text-center max-w-xs" style={{ color: C.lavender }}>
-        All 22 Major Arcana. Tap a card to read its meanings.
+        All 78 cards. Tap a card to read its meanings.
       </p>
-      <ul className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 list-none p-0 m-0">
-        {DECK.map((c, i) => (
-          <li key={c.m}>
-            <button
-              onClick={e => { triggerRef.current = e.currentTarget; setOpen(i); }}
-              aria-label={`${c.n} — view meaning`}
-              className="block w-24 sm:w-28 rounded-xl overflow-hidden transition-transform hover:-translate-y-1 active:scale-95"
-              style={{ aspectRatio: "2/3", boxShadow: "0 6px 16px rgba(0,0,0,0.3)" }}
-            >
-              <CardFront card={c} index={i} idPrefix="g" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      {SECTIONS.map(section => (
+        <section key={section.key} className="w-full flex flex-col items-center gap-3">
+          <h2 className="text-xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", color: C.cream }}>
+            {section.title}
+          </h2>
+          <ul className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 list-none p-0 m-0">
+            {section.cards.map(({ card: c, index: i }) => (
+              <li key={c.n}>
+                <button
+                  onClick={e => { triggerRef.current = e.currentTarget; setOpen(i); }}
+                  aria-label={`${c.n} — view meaning`}
+                  className="block w-24 sm:w-28 rounded-xl overflow-hidden transition-transform hover:-translate-y-1 active:scale-95"
+                  style={{ aspectRatio: "2/3", boxShadow: "0 6px 16px rgba(0,0,0,0.3)" }}
+                >
+                  <CardFront card={c} index={i} idPrefix="g" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       {card && (
         <div

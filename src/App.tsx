@@ -5,39 +5,126 @@ import { C } from "./palette";
 import { CardBack } from "./components/Card";
 import { FlipCard } from "./components/FlipCard";
 import { Gallery } from "./components/Gallery";
+import { JournalView } from "./components/JournalView";
+import { saveEntry } from "./journal";
+import { saveReadingImage } from "./shareImage";
+
+interface Spread {
+  id: string;
+  name: string;
+  labels: (string | null)[];
+  yesNo?: boolean;
+}
+
+const SPREADS: Spread[] = [
+  { id: "single", name: "Single card", labels: [null] },
+  { id: "yesno", name: "Yes or No", labels: [null], yesNo: true },
+  { id: "ppf", name: "Past · Present · Future", labels: ["Past", "Present", "Future"] },
+  { id: "soa", name: "Situation · Obstacle · Advice", labels: ["Situation", "Obstacle", "Advice"] },
+  { id: "mbs", name: "Mind · Body · Spirit", labels: ["Mind", "Body", "Spirit"] },
+];
+
+/* cards too ambiguous for a straight yes/no, whichever way up */
+const MAYBE_CARDS = new Set([
+  "The Moon", "The Hanged Man", "Wheel of Fortune", "The High Priestess", "The Hermit",
+  "Temperance", "Two of Swords", "Seven of Cups", "Four of Cups", "Two of Pentacles",
+]);
+
+function verdictFor(d: Draw): string {
+  if (MAYBE_CARDS.has(d.card.n)) return "Maybe — sit with it 🌫️";
+  return d.reversed ? "Not right now 🌧️" : "Yes ✨";
+}
+
+const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
 export default function CuteTarot() {
-  const [view, setView] = useState<"draw" | "gallery">("draw");
-  const [mode, setMode] = useState<1 | 3>(1);
+  const [view, setView] = useState<"draw" | "gallery" | "journal">("draw");
+  const [spreadId, setSpreadId] = useState("single");
+  const [stage, setStage] = useState<"idle" | "cut" | "reading">("idle");
+  const [cutting, setCutting] = useState(false);
   const [draws, setDraws] = useState<Draw[]>([]);
   const [flipped, setFlipped] = useState<boolean[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [dealt, setDealt] = useState(false);
   const [question, setQuestion] = useState("");
+  const [reversals, setReversals] = useState(() => localStorage.getItem("pt-reversals") !== "off");
+  const [note, setNote] = useState("");
+  const [savedToJournal, setSavedToJournal] = useState(false);
+  const [savingImage, setSavingImage] = useState(false);
 
-  const drawCards = useCallback((count: number) => {
+  const spread = SPREADS.find(s => s.id === spreadId)!;
+
+  const reset = () => {
+    setStage("idle");
+    setDraws([]);
+    setSelected(null);
+    setCutting(false);
+  };
+
+  const drawCards = useCallback((count: number, withReversals: boolean) => {
     const idx = [...DECK.keys()];
     for (let i = idx.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [idx[i], idx[j]] = [idx[j], idx[i]];
     }
-    const picked: Draw[] = idx.slice(0, count).map(i => ({ card: DECK[i], index: i, reversed: Math.random() < 0.3 }));
+    const picked: Draw[] = idx.slice(0, count).map(i => ({
+      card: DECK[i], index: i, reversed: withReversals && Math.random() < 0.3,
+    }));
     setDraws(picked);
     setFlipped(Array(count).fill(false));
     setSelected(null);
     setDealt(false);
-    requestAnimationFrame(() => requestAnimationFrame(() => setDealt(true)));
+    setNote("");
+    setSavedToJournal(false);
+    setStage("cut");
+    setCutting(false);
   }, []);
 
+  const beginCut = () => {
+    if (cutting) return;
+    buzz(15);
+    setCutting(true);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      setCutting(false);
+      setStage("reading");
+      requestAnimationFrame(() => requestAnimationFrame(() => setDealt(true)));
+    }, reduced ? 60 : 700);
+  };
+
   const flip = (i: number) => {
+    buzz(10);
     setFlipped(f => f.map((v, j) => (j === i ? true : v)));
     setSelected(i);
   };
 
-  const labels3 = ["Past", "Present", "Future"];
+  const toggleReversals = () => {
+    setReversals(r => {
+      localStorage.setItem("pt-reversals", r ? "off" : "on");
+      return !r;
+    });
+  };
+
+  const trimmedQuestion = question.trim();
   const sel = selected != null && flipped[selected] ? draws[selected] : null;
   const allFlipped = draws.length > 0 && flipped.every(Boolean);
-  const trimmedQuestion = question.trim();
+
+  const saveToJournal = () => {
+    saveEntry(draws, spread.name, trimmedQuestion, note.trim());
+    setSavedToJournal(true);
+    buzz(10);
+  };
+
+  const saveImage = async () => {
+    setSavingImage(true);
+    try {
+      await saveReadingImage(draws, spread.labels, trimmedQuestion, spread.name);
+    } catch {
+      /* rendering failed — button simply re-enables */
+    } finally {
+      setSavingImage(false);
+    }
+  };
 
   return (
     <div className="min-h-screen w-full" style={{ background: `radial-gradient(1200px 600px at 50% -10%, ${C.nightSoft}, ${C.night})`, fontFamily: "'Quicksand', system-ui, sans-serif", color: C.cream }}>
@@ -59,7 +146,7 @@ export default function CuteTarot() {
         {/* view tabs */}
         <div className="flex justify-center mb-4">
           <div className="inline-flex rounded-full p-1" style={{ background: "rgba(255,255,255,0.08)" }} role="group" aria-label="View">
-            {([{ v: "draw", lbl: "Draw ✨" }, { v: "gallery", lbl: "Browse deck 🃏" }] as const).map(({ v, lbl }) => (
+            {([{ v: "draw", lbl: "Draw ✨" }, { v: "gallery", lbl: "Deck 🃏" }, { v: "journal", lbl: "Journal 📖" }] as const).map(({ v, lbl }) => (
               <button key={v} onClick={() => setView(v)}
                 aria-pressed={view === v}
                 className="px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
@@ -70,26 +157,33 @@ export default function CuteTarot() {
           </div>
         </div>
 
-        {view === "gallery" ? (
-          <Gallery />
-        ) : (
+        {view === "gallery" && <Gallery />}
+        {view === "journal" && <JournalView />}
+        {view === "draw" && (
           <>
-            {/* mode toggle */}
-            <div className="flex justify-center mb-6">
-              <div className="inline-flex rounded-full p-1" style={{ background: "rgba(255,255,255,0.08)" }} role="group" aria-label="Spread type">
-                {([{ n: 1, lbl: "Single card" }, { n: 3, lbl: "Past · Present · Future" }] as const).map(({ n, lbl }) => (
-                  <button key={n} onClick={() => { setMode(n); setDraws([]); setSelected(null); }}
-                    aria-pressed={mode === n}
-                    className="px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
-                    style={mode === n ? { background: C.gold, color: C.night } : { color: C.lavender }}>
-                    {lbl}
-                  </button>
-                ))}
-              </div>
+            {/* spread picker */}
+            <div className="flex flex-wrap justify-center gap-2 mb-3" role="group" aria-label="Spread type">
+              {SPREADS.map(s => (
+                <button key={s.id} onClick={() => { setSpreadId(s.id); reset(); }}
+                  aria-pressed={spreadId === s.id}
+                  className="px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
+                  style={spreadId === s.id ? { background: C.gold, color: C.night } : { color: C.lavender, background: "rgba(255,255,255,0.08)" }}>
+                  {s.name}
+                </button>
+              ))}
             </div>
 
-            {/* stage */}
-            {draws.length === 0 ? (
+            {/* reversals toggle */}
+            <div className="flex justify-center mb-6">
+              <button onClick={toggleReversals} aria-pressed={reversals}
+                className="text-xs font-semibold px-3 py-1 rounded-full transition-colors"
+                style={{ color: reversals ? C.blush : "rgba(185,167,224,0.6)", background: "rgba(255,255,255,0.06)" }}>
+                Reversed cards: {reversals ? "on ↺" : "off"}
+              </button>
+            </div>
+
+            {/* stage: idle — deck + question input */}
+            {stage === "idle" && (
               <div className="flex flex-col items-center gap-6 py-6">
                 <div className="relative w-36" style={{ aspectRatio: "2/3" }}>
                   <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ transform: "rotate(-7deg) translateX(-10px)", opacity: 0.5 }}><CardBack /></div>
@@ -108,16 +202,32 @@ export default function CuteTarot() {
                     style={{ background: "rgba(255,255,255,0.1)", color: C.cream, border: `1.5px solid rgba(185,167,224,0.4)` }}
                   />
                 </label>
-                <button onClick={() => drawCards(mode)}
+                <button onClick={() => drawCards(spread.labels.length, reversals)}
                   className="px-8 py-3 rounded-full text-base font-bold transition-transform active:scale-95"
                   style={{ background: C.gold, color: C.night, boxShadow: `0 6px 20px rgba(242,200,121,0.35)`, fontFamily: "'Quicksand', sans-serif" }}>
-                  Draw {mode === 3 ? "three cards" : "a card"} ✨
+                  Draw {spread.labels.length === 3 ? "three cards" : "a card"} ✨
                 </button>
                 <p className="text-xs text-center max-w-xs" style={{ color: C.lavender }}>
                   Take a breath, hold a question in mind, and tap when it feels right.
                 </p>
               </div>
-            ) : (
+            )}
+
+            {/* stage: cut — tap the deck */}
+            {stage === "cut" && (
+              <div className="flex flex-col items-center gap-6 py-6">
+                <button onClick={beginCut} aria-label="Tap to cut the deck" className="relative w-36" style={{ aspectRatio: "2/3" }}>
+                  <div className={`absolute inset-0 rounded-2xl overflow-hidden ${cutting ? "cut-bottom" : ""}`} style={{ transform: "translate(7px, 7px)", opacity: 0.85 }}><CardBack /></div>
+                  <div className={`absolute inset-0 rounded-2xl overflow-hidden ${cutting ? "cut-top" : ""}`} style={{ boxShadow: "0 12px 28px rgba(0,0,0,0.4)" }}><CardBack /></div>
+                </button>
+                <p className="text-sm font-semibold" style={{ color: C.lavender }}>
+                  {cutting ? "Shuffling fate…" : "Tap the deck to cut it ✂️"}
+                </p>
+              </div>
+            )}
+
+            {/* stage: reading */}
+            {stage === "reading" && (
               <div className="flex flex-col items-center gap-6">
                 {trimmedQuestion && (
                   <p className="text-sm italic text-center max-w-md" style={{ color: C.lavender, fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "1.05rem" }}>
@@ -127,10 +237,17 @@ export default function CuteTarot() {
                 <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
                   {draws.map((d, i) => (
                     <FlipCard key={`${d.index}-${i}`} draw={d} flipped={flipped[i]} onFlip={() => flip(i)}
-                      label={mode === 3 ? labels3[i] : null} dealt={dealt} delay={i * 140} />
+                      label={spread.labels[i]} dealt={dealt} delay={i * 140} />
                   ))}
                 </div>
                 {!allFlipped && <p className="text-xs" style={{ color: C.lavender }}>Tap a card to reveal it</p>}
+
+                {/* yes/no verdict */}
+                {spread.yesNo && allFlipped && (
+                  <p className="text-2xl font-bold text-center" style={{ color: C.gold, fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+                    {verdictFor(draws[0])}
+                  </p>
+                )}
 
                 {/* meaning panel — always-mounted live region so reveals are announced */}
                 <div aria-live="polite" className="w-full">
@@ -140,7 +257,7 @@ export default function CuteTarot() {
                         <h2 className="text-2xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
                           {sel.card.n}{sel.reversed ? " (reversed)" : ""}
                         </h2>
-                        {mode === 3 && selected != null && <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>{labels3[selected]}</span>}
+                        {spread.labels.length === 3 && selected != null && <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>{spread.labels[selected]}</span>}
                       </div>
                       <div className="flex flex-wrap gap-2 mt-3">
                         {sel.card.kw.map(k => (
@@ -153,8 +270,42 @@ export default function CuteTarot() {
                   )}
                 </div>
 
-                <div className="flex gap-3">
-                  <button onClick={() => drawCards(mode)} className="px-6 py-2.5 rounded-full text-sm font-bold transition-transform active:scale-95"
+                {/* save to journal */}
+                {allFlipped && (
+                  <div className="w-full max-w-md flex flex-col items-center gap-2">
+                    {!savedToJournal ? (
+                      <>
+                        <textarea
+                          value={note}
+                          onChange={e => setNote(e.target.value)}
+                          maxLength={500}
+                          rows={2}
+                          placeholder="Add a note for your journal (optional)…"
+                          className="w-full px-4 py-2.5 rounded-2xl text-sm"
+                          style={{ background: "rgba(255,255,255,0.1)", color: C.cream, border: `1.5px solid rgba(185,167,224,0.4)`, resize: "none" }}
+                        />
+                        <button onClick={saveToJournal}
+                          className="px-6 py-2 rounded-full text-sm font-bold transition-transform active:scale-95"
+                          style={{ background: "rgba(255,255,255,0.1)", color: C.cream, border: `1.5px solid ${C.lavender}` }}>
+                          Save to journal ✍️
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-sm font-semibold" style={{ color: C.gold }}>Saved to your journal 🌟</p>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap justify-center gap-3">
+                  {allFlipped && (
+                    <button onClick={saveImage} disabled={savingImage}
+                      className="px-6 py-2.5 rounded-full text-sm font-bold transition-transform active:scale-95 disabled:opacity-50"
+                      style={{ background: "rgba(255,255,255,0.1)", color: C.cream, border: `1.5px solid ${C.lavender}` }}>
+                      {savingImage ? "Painting…" : "Save as image 📸"}
+                    </button>
+                  )}
+                  <button onClick={() => drawCards(spread.labels.length, reversals)}
+                    className="px-6 py-2.5 rounded-full text-sm font-bold transition-transform active:scale-95"
                     style={{ background: "rgba(255,255,255,0.1)", color: C.cream, border: `1.5px solid ${C.lavender}` }}>
                     Shuffle & redraw 🔀
                   </button>
@@ -165,7 +316,7 @@ export default function CuteTarot() {
         )}
 
         <footer className="mt-10 text-center text-xs" style={{ color: "rgba(185,167,224,0.6)" }}>
-          For cozy reflection, not prediction · 22 Major Arcana, cute edition
+          For cozy reflection, not prediction · all 78 cards, cute edition
         </footer>
       </div>
     </div>

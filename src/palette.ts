@@ -10,3 +10,10 @@ export const C = {
 };
 
 export const CARD_BGS = ["#C9B8E8", "#F2B9C9", "#B7DCC4", "#F2D9A0", "#B9D4EE"];
+
+export const SUIT_BGS: Record<string, string> = {
+  cups: "#B9D4EE",
+  wands: "#F2D9A0",
+  swords: "#C9B8E8",
+  pentacles: "#B7DCC4",
+};
