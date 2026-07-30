@@ -8,6 +8,7 @@ import { Gallery } from "./components/Gallery";
 import { JournalView } from "./components/JournalView";
 import { saveEntry } from "./journal";
 import { saveReadingImage } from "./shareImage";
+import { yesNoVerdict } from "./yesno";
 
 interface Spread {
   id: string;
@@ -26,17 +27,6 @@ const SPREADS: Spread[] = [
 ];
 
 const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 10: "ten cards" };
-
-/* cards too ambiguous for a straight yes/no, whichever way up */
-const MAYBE_CARDS = new Set([
-  "The Moon", "The Hanged Man", "Wheel of Fortune", "The High Priestess", "The Hermit",
-  "Temperance", "Two of Swords", "Seven of Cups", "Four of Cups", "Two of Pentacles",
-]);
-
-function verdictFor(d: Draw): string {
-  if (MAYBE_CARDS.has(d.card.n)) return "Maybe — sit with it 🌫️";
-  return d.reversed ? "Not right now 🌧️" : "Yes ✨";
-}
 
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
@@ -255,7 +245,7 @@ export default function CuteTarot() {
                 {/* yes/no verdict */}
                 {spread.yesNo && allFlipped && (
                   <p className="text-2xl font-bold text-center" style={{ color: C.gold, fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
-                    {verdictFor(draws[0])}
+                    {yesNoVerdict(draws[0])}
                   </p>
                 )}
 
