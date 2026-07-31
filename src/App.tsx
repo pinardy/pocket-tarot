@@ -1,19 +1,21 @@
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import type { CSSProperties } from "react";
 import { DECK } from "./deck";
 import type { Draw } from "./deck";
 import { LENORMAND } from "./lenormand";
 import { C } from "./palette";
 import { CardBack } from "./components/Card";
-import { Daily } from "./components/Daily";
 import { FlipCard } from "./components/FlipCard";
-import { Gallery } from "./components/Gallery";
-import { JournalView } from "./components/JournalView";
-import { LearnView } from "./components/LearnView";
 import { saveEntry } from "./journal";
 import { playFlip, playShuffle, setSoundEnabled, soundEnabled } from "./sound";
-import { saveReadingImage } from "./shareImage";
 import { yesNoVerdict } from "./yesno";
+
+/* secondary views load on first visit, keeping the initial bundle lean;
+   the PNG exporter (which drags in react-dom/server) loads on demand too */
+const Daily = lazy(() => import("./components/Daily").then(m => ({ default: m.Daily })));
+const Gallery = lazy(() => import("./components/Gallery").then(m => ({ default: m.Gallery })));
+const JournalView = lazy(() => import("./components/JournalView").then(m => ({ default: m.JournalView })));
+const LearnView = lazy(() => import("./components/LearnView").then(m => ({ default: m.LearnView })));
 
 interface Spread {
   id: string;
@@ -164,6 +166,7 @@ export default function CuteTarot() {
   const saveImage = async () => {
     setSavingImage(true);
     try {
+      const { saveReadingImage } = await import("./shareImage");
       await saveReadingImage(draws, spread.labels, trimmedQuestion, spreadLabel);
     } catch {
       /* rendering failed — button simply re-enables */
@@ -224,10 +227,12 @@ export default function CuteTarot() {
           </div>
         )}
 
-        {view === "daily" && <Daily />}
-        {view === "gallery" && <Gallery key={deckId} deck={deckId} />}
-        {view === "journal" && <JournalView />}
-        {view === "learn" && <LearnView />}
+        <Suspense fallback={<p className="text-center py-10 text-sm" style={{ color: C.lavender }}>Shuffling in… ✨</p>}>
+          {view === "daily" && <Daily />}
+          {view === "gallery" && <Gallery key={deckId} deck={deckId} />}
+          {view === "journal" && <JournalView />}
+          {view === "learn" && <LearnView />}
+        </Suspense>
         {view === "draw" && (
           <>
             {/* spread picker + reversals toggle, one compact row */}
