@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { correspondencesFor } from "../correspondences";
 import { DECK } from "../deck";
 import { LENORMAND } from "../lenormand";
 import { C } from "../palette";
 import { CardBack, CardFront } from "./Card";
+import { PairOracle } from "./PairOracle";
 import { playFlip } from "../sound";
 
 const SECTION_TITLES: Record<string, string> = {
@@ -95,6 +97,7 @@ export function Gallery({ deck }: { deck: "tarot" | "lenormand" }) {
       <p className="text-xs text-center max-w-xs" style={{ color: C.lavender }}>
         {deck === "tarot" ? "All 78 cards. Tap a card to read its meanings." : "All 36 cards. Tap a card to read its meaning."}
       </p>
+      {deck === "lenormand" && <PairOracle />}
       <input
         type="search"
         value={query}
@@ -175,6 +178,13 @@ export function Gallery({ deck }: { deck: "tarot" | "lenormand" }) {
                     <span key={k} className="text-xs font-semibold px-2.5 py-0.5 rounded-full" style={{ background: "#EDE4FF", color: "#5B4390" }}>{k}</span>
                   ))}
                 </div>
+                {correspondencesFor(card) && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {correspondencesFor(card)!.map(c => (
+                      <span key={c} className="text-xs px-2.5 py-0.5 rounded-full" style={{ color: "#7A6899", border: "1px solid rgba(122,104,153,0.35)" }}>{c}</span>
+                    ))}
+                  </div>
+                )}
                 <p className="mt-3 text-sm font-semibold" style={{ color: "#B0578D" }}>{card.cute}</p>
               </div>
             </div>
