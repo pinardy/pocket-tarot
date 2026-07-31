@@ -24,6 +24,9 @@ interface Spread {
   yesNo?: boolean;
 }
 
+/* the ritual for greeting a new deck — asked of the deck itself */
+const INTERVIEW_LABELS = ["Who are you?", "Your strengths", "Your limits", "Your lesson", "How to work together", "Where we're headed"];
+
 const SPREADS: Spread[] = [
   { id: "single", name: "Single card", labels: [null] },
   { id: "yesno", name: "Yes or No", labels: [null], yesNo: true },
@@ -31,6 +34,8 @@ const SPREADS: Spread[] = [
   { id: "soa", name: "Situation · Obstacle · Advice", labels: ["Situation", "Obstacle", "Advice"] },
   { id: "mbs", name: "Mind · Body · Spirit", labels: ["Mind", "Body", "Spirit"] },
   { id: "celtic", name: "Celtic Cross", labels: ["Present", "Challenge", "Foundation", "Past", "Crown", "Near Future", "Self", "Environment", "Hopes & Fears", "Outcome"] },
+  { id: "interview", name: "Deck Interview", labels: INTERVIEW_LABELS },
+  { id: "year", name: "Year Ahead", labels: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] },
 ];
 
 /* Lenormand is read in lines, not positions — and never reversed */
@@ -38,9 +43,10 @@ const LENORMAND_SPREADS: Spread[] = [
   { id: "l1", name: "Single card", labels: [null] },
   { id: "l3", name: "Line of three", labels: [null, null, null] },
   { id: "l5", name: "Line of five", labels: [null, null, null, null, null] },
+  { id: "linterview", name: "Deck Interview", labels: INTERVIEW_LABELS },
 ];
 
-const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 5: "five cards", 10: "ten cards" };
+const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 5: "five cards", 6: "six cards", 10: "ten cards", 12: "twelve cards" };
 
 type DeckId = "tarot" | "lenormand";
 
