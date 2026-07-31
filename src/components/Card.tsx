@@ -2,7 +2,7 @@ import type { TarotCard } from "../deck";
 import { C, CARD_BGS, SUIT_BGS } from "../palette";
 import { CardArt, Face, Sparkles, WCDefs } from "../motifs";
 
-export function CardFront({ card, index, idPrefix = "f" }: { card: TarotCard; index: number; idPrefix?: string }) {
+export function CardFront({ card, index, idPrefix = "f", hideName = false }: { card: TarotCard; index: number; idPrefix?: string; hideName?: boolean }) {
   const tint = card.suit ? SUIT_BGS[card.suit] : CARD_BGS[index % CARD_BGS.length];
   const id = `${idPrefix}${index}`;
   return (
@@ -29,7 +29,7 @@ export function CardFront({ card, index, idPrefix = "f" }: { card: TarotCard; in
       </g>
       {/* wobbly hand-inked frame */}
       <rect x="9" y="9" width="182" height="282" rx="10" fill="none" stroke="#8A7360" strokeWidth="1.4" opacity="0.55" filter={`url(#wc-${id})`} />
-      <text x="100" y="263" textAnchor="middle" fontSize={card.n.length > 15 ? 15 : 20} fontStyle="italic" fontWeight="600" fill="#4A3A2E" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{card.n}</text>
+      <text x="100" y="263" textAnchor="middle" fontSize={hideName || card.n.length <= 15 ? 20 : 15} fontStyle="italic" fontWeight="600" fill="#4A3A2E" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{hideName ? "✦ ? ✦" : card.n}</text>
       <text x="100" y="282" textAnchor="middle" fontSize="10" letterSpacing="2" fill="#4A3A2E" opacity="0.5" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>· ✦ ·</text>
     </svg>
   );

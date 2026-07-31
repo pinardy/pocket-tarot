@@ -8,6 +8,7 @@ import { Daily } from "./components/Daily";
 import { FlipCard } from "./components/FlipCard";
 import { Gallery } from "./components/Gallery";
 import { JournalView } from "./components/JournalView";
+import { LearnView } from "./components/LearnView";
 import { saveEntry } from "./journal";
 import { playFlip, playShuffle, setSoundEnabled, soundEnabled } from "./sound";
 import { saveReadingImage } from "./shareImage";
@@ -33,11 +34,11 @@ const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 10:
 
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
-type View = "draw" | "daily" | "gallery" | "journal";
+type View = "draw" | "daily" | "gallery" | "journal" | "learn";
 
 function initialView(): View {
   const v = new URLSearchParams(window.location.search).get("view");
-  return v === "daily" || v === "gallery" || v === "journal" ? v : "draw";
+  return v === "daily" || v === "gallery" || v === "journal" || v === "learn" ? v : "draw";
 }
 
 export default function CuteTarot() {
@@ -173,10 +174,10 @@ export default function CuteTarot() {
         {/* view tabs */}
         <div className="flex justify-center mb-4" style={dim()}>
           <div className="inline-flex rounded-full p-1" style={{ background: "rgba(255,255,255,0.08)" }} role="group" aria-label="View">
-            {([{ v: "draw", lbl: "Draw ✨" }, { v: "daily", lbl: "Today 🌞" }, { v: "gallery", lbl: "Deck 🃏" }, { v: "journal", lbl: "Journal 📖" }] as const).map(({ v, lbl }) => (
+            {([{ v: "draw", lbl: "Draw ✨" }, { v: "daily", lbl: "Today 🌞" }, { v: "gallery", lbl: "Deck 🃏" }, { v: "journal", lbl: "Journal 📖" }, { v: "learn", lbl: "Learn 🎓" }] as const).map(({ v, lbl }) => (
               <button key={v} onClick={() => setView(v)}
                 aria-pressed={view === v}
-                className="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold transition-colors"
+                className="px-2 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
                 style={view === v ? { background: C.lavender, color: C.night } : { color: C.lavender }}>
                 {lbl}
               </button>
@@ -187,6 +188,7 @@ export default function CuteTarot() {
         {view === "daily" && <Daily />}
         {view === "gallery" && <Gallery />}
         {view === "journal" && <JournalView />}
+        {view === "learn" && <LearnView />}
         {view === "draw" && (
           <>
             {/* spread picker + reversals toggle, one compact row */}
