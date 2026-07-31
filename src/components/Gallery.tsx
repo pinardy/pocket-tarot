@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DECK } from "../deck";
+import { LENORMAND } from "../lenormand";
 import { C } from "../palette";
 import { CardBack, CardFront } from "./Card";
 import { playFlip } from "../sound";
@@ -12,7 +13,7 @@ const SECTION_TITLES: Record<string, string> = {
   pentacles: "Pentacles 🪙",
 };
 
-const SECTIONS = DECK.reduce<{ key: string; title: string; cards: { card: (typeof DECK)[number]; index: number }[] }[]>((acc, card, index) => {
+const TAROT_SECTIONS = DECK.reduce<{ key: string; title: string; cards: { card: (typeof DECK)[number]; index: number }[] }[]>((acc, card, index) => {
   const key = card.suit ?? "major";
   let section = acc.find(s => s.key === key);
   if (!section) {
@@ -23,7 +24,15 @@ const SECTIONS = DECK.reduce<{ key: string; title: string; cards: { card: (typeo
   return acc;
 }, []);
 
-export function Gallery() {
+const LENORMAND_SECTIONS = [{
+  key: "lenormand",
+  title: "Lenormand 🗝️",
+  cards: LENORMAND.map((card, index) => ({ card, index })),
+}];
+
+export function Gallery({ deck }: { deck: "tarot" | "lenormand" }) {
+  const CARDS = deck === "tarot" ? DECK : LENORMAND;
+  const SECTIONS = deck === "tarot" ? TAROT_SECTIONS : LENORMAND_SECTIONS;
   const [open, setOpen] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [showTop, setShowTop] = useState(false);
@@ -70,7 +79,7 @@ export function Gallery() {
     triggerRef.current?.focus();
   };
 
-  const card = open !== null ? DECK[open] : null;
+  const card = open !== null ? CARDS[open] : null;
 
   const q = query.trim().toLowerCase();
   const filtered = q
@@ -84,7 +93,7 @@ export function Gallery() {
   return (
     <div className="flex flex-col items-center gap-6">
       <p className="text-xs text-center max-w-xs" style={{ color: C.lavender }}>
-        All 78 cards. Tap a card to read its meanings.
+        {deck === "tarot" ? "All 78 cards. Tap a card to read its meanings." : "All 36 cards. Tap a card to read its meaning."}
       </p>
       <input
         type="search"
@@ -157,7 +166,10 @@ export function Gallery() {
                 </div>
               </div>
               <div className="min-w-0">
-                <h2 className="text-2xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{card.n}</h2>
+                <h2 className="text-2xl font-semibold italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+                  {card.num != null && <span className="not-italic text-sm font-bold align-middle mr-2 px-2 py-0.5 rounded-full" style={{ background: "#EDE4FF", color: "#5B4390" }}>№ {card.num}</span>}
+                  {card.n}
+                </h2>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {card.kw.map(k => (
                     <span key={k} className="text-xs font-semibold px-2.5 py-0.5 rounded-full" style={{ background: "#EDE4FF", color: "#5B4390" }}>{k}</span>
@@ -166,10 +178,21 @@ export function Gallery() {
                 <p className="mt-3 text-sm font-semibold" style={{ color: "#B0578D" }}>{card.cute}</p>
               </div>
             </div>
-            <h3 className="mt-4 text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>Upright</h3>
-            <p className="mt-1 leading-relaxed text-sm sm:text-base">{card.up}</p>
-            <h3 className="mt-3 text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>Reversed ↺</h3>
-            <p className="mt-1 leading-relaxed text-sm sm:text-base">{card.rv}</p>
+            {card.combo ? (
+              <>
+                <h3 className="mt-4 text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>Meaning</h3>
+                <p className="mt-1 leading-relaxed text-sm sm:text-base">{card.up}</p>
+                <h3 className="mt-3 text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>With other cards</h3>
+                <p className="mt-1 leading-relaxed text-sm sm:text-base">{card.combo}</p>
+              </>
+            ) : (
+              <>
+                <h3 className="mt-4 text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>Upright</h3>
+                <p className="mt-1 leading-relaxed text-sm sm:text-base">{card.up}</p>
+                <h3 className="mt-3 text-xs font-bold uppercase tracking-widest" style={{ color: "#9A7BD0" }}>Reversed ↺</h3>
+                <p className="mt-1 leading-relaxed text-sm sm:text-base">{card.rv}</p>
+              </>
+            )}
             <div className="mt-5 text-center">
               <button
                 ref={closeRef}

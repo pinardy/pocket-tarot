@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { CSSProperties } from "react";
 import { DECK } from "./deck";
 import type { Draw } from "./deck";
+import { LENORMAND } from "./lenormand";
 import { C } from "./palette";
 import { CardBack } from "./components/Card";
 import { Daily } from "./components/Daily";
@@ -30,7 +31,16 @@ const SPREADS: Spread[] = [
   { id: "celtic", name: "Celtic Cross", labels: ["Present", "Challenge", "Foundation", "Past", "Crown", "Near Future", "Self", "Environment", "Hopes & Fears", "Outcome"] },
 ];
 
-const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 10: "ten cards" };
+/* Lenormand is read in lines, not positions — and never reversed */
+const LENORMAND_SPREADS: Spread[] = [
+  { id: "l1", name: "Single card", labels: [null] },
+  { id: "l3", name: "Line of three", labels: [null, null, null] },
+  { id: "l5", name: "Line of five", labels: [null, null, null, null, null] },
+];
+
+const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 5: "five cards", 10: "ten cards" };
+
+type DeckId = "tarot" | "lenormand";
 
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
@@ -43,7 +53,8 @@ function initialView(): View {
 
 export default function CuteTarot() {
   const [view, setView] = useState<View>(initialView);
-  const [spreadId, setSpreadId] = useState("single");
+  const [deckId, setDeckId] = useState<DeckId>(() => (localStorage.getItem("pt-deck") === "lenormand" ? "lenormand" : "tarot"));
+  const [spreadId, setSpreadId] = useState(() => (localStorage.getItem("pt-deck") === "lenormand" ? "l1" : "single"));
   const [stage, setStage] = useState<"idle" | "cut" | "reading">("idle");
   const [cutting, setCutting] = useState(false);
   const [draws, setDraws] = useState<Draw[]>([]);
@@ -73,7 +84,9 @@ export default function CuteTarot() {
     transition: "opacity .6s ease",
   });
 
-  const spread = SPREADS.find(s => s.id === spreadId)!;
+  const cards = deckId === "tarot" ? DECK : LENORMAND;
+  const spreads = deckId === "tarot" ? SPREADS : LENORMAND_SPREADS;
+  const spread = spreads.find(s => s.id === spreadId) ?? spreads[0];
 
   const reset = () => {
     setStage("idle");
@@ -82,14 +95,22 @@ export default function CuteTarot() {
     setCutting(false);
   };
 
+  const switchDeck = (d: DeckId) => {
+    if (d === deckId) return;
+    setDeckId(d);
+    try { localStorage.setItem("pt-deck", d); } catch { /* session-only */ }
+    setSpreadId(d === "tarot" ? "single" : "l1");
+    reset();
+  };
+
   const drawCards = useCallback((count: number, withReversals: boolean) => {
-    const idx = [...DECK.keys()];
+    const idx = [...cards.keys()];
     for (let i = idx.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [idx[i], idx[j]] = [idx[j], idx[i]];
     }
     const picked: Draw[] = idx.slice(0, count).map(i => ({
-      card: DECK[i], index: i, reversed: withReversals && Math.random() < 0.3,
+      card: cards[i], index: i, reversed: deckId === "tarot" && withReversals && Math.random() < 0.3,
     }));
     setDraws(picked);
     setFlipped(Array(count).fill(false));
@@ -99,7 +120,7 @@ export default function CuteTarot() {
     setSavedToJournal(false);
     setStage("cut");
     setCutting(false);
-  }, []);
+  }, [cards, deckId]);
 
   const beginCut = () => {
     if (cutting) return;
@@ -132,8 +153,10 @@ export default function CuteTarot() {
   const sel = selected != null && flipped[selected] ? draws[selected] : null;
   const allFlipped = draws.length > 0 && flipped.every(Boolean);
 
+  const spreadLabel = deckId === "lenormand" ? `Lenormand · ${spread.name}` : spread.name;
+
   const saveToJournal = () => {
-    saveEntry(draws, spread.name, trimmedQuestion, note.trim());
+    saveEntry(draws, spreadLabel, trimmedQuestion, note.trim());
     setSavedToJournal(true);
     buzz(10);
   };
@@ -141,7 +164,7 @@ export default function CuteTarot() {
   const saveImage = async () => {
     setSavingImage(true);
     try {
-      await saveReadingImage(draws, spread.labels, trimmedQuestion, spread.name);
+      await saveReadingImage(draws, spread.labels, trimmedQuestion, spreadLabel);
     } catch {
       /* rendering failed — button simply re-enables */
     } finally {
@@ -185,8 +208,24 @@ export default function CuteTarot() {
           </div>
         </div>
 
+        {/* deck switcher — draw and gallery are deck-aware */}
+        {(view === "draw" || view === "gallery") && (
+          <div className="flex justify-center mb-4" style={dim()}>
+            <div className="inline-flex rounded-full p-1" style={{ background: "rgba(255,255,255,0.08)" }} role="group" aria-label="Deck">
+              {([{ d: "tarot", lbl: "Tarot 🌙" }, { d: "lenormand", lbl: "Lenormand 🗝️" }] as const).map(({ d, lbl }) => (
+                <button key={d} onClick={() => switchDeck(d)}
+                  aria-pressed={deckId === d}
+                  className="px-3 sm:px-4 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap"
+                  style={deckId === d ? { background: C.gold, color: C.night } : { color: C.lavender }}>
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {view === "daily" && <Daily />}
-        {view === "gallery" && <Gallery />}
+        {view === "gallery" && <Gallery key={deckId} deck={deckId} />}
         {view === "journal" && <JournalView />}
         {view === "learn" && <LearnView />}
         {view === "draw" && (
@@ -201,17 +240,19 @@ export default function CuteTarot() {
                   className="appearance-none pl-4 pr-9 py-2 rounded-full text-sm font-semibold cursor-pointer"
                   style={{ background: "rgba(255,255,255,0.08)", color: C.gold, border: "1.5px solid rgba(185,167,224,0.4)" }}
                 >
-                  {SPREADS.map(s => (
+                  {spreads.map(s => (
                     <option key={s.id} value={s.id} style={{ color: C.night, background: C.cream }}>{s.name}</option>
                   ))}
                 </select>
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs" style={{ color: C.lavender }} aria-hidden="true">▾</span>
               </div>
-              <button onClick={toggleReversals} aria-pressed={reversals} aria-label="Reversed cards" title="Allow reversed cards"
-                className="text-xs font-semibold px-3 py-2 rounded-full transition-colors"
-                style={{ color: reversals ? C.blush : "rgba(185,167,224,0.6)", background: "rgba(255,255,255,0.06)", border: "1.5px solid rgba(185,167,224,0.25)" }}>
-                ↺ {reversals ? "on" : "off"}
-              </button>
+              {deckId === "tarot" && (
+                <button onClick={toggleReversals} aria-pressed={reversals} aria-label="Reversed cards" title="Allow reversed cards"
+                  className="text-xs font-semibold px-3 py-2 rounded-full transition-colors"
+                  style={{ color: reversals ? C.blush : "rgba(185,167,224,0.6)", background: "rgba(255,255,255,0.06)", border: "1.5px solid rgba(185,167,224,0.25)" }}>
+                  ↺ {reversals ? "on" : "off"}
+                </button>
+              )}
             </div>
 
             {/* stage: idle — deck + question input */}
@@ -299,6 +340,12 @@ export default function CuteTarot() {
                         ))}
                       </div>
                       <p className="mt-4 leading-relaxed text-sm sm:text-base">{sel.reversed ? sel.card.rv : sel.card.up}</p>
+                      {sel.card.combo && (
+                        <p className="mt-2 text-xs sm:text-sm" style={{ color: "#7A6899" }}>
+                          <span className="font-bold uppercase tracking-widest" style={{ fontSize: "0.65rem", color: "#9A7BD0" }}>With other cards · </span>
+                          {sel.card.combo}
+                        </p>
+                      )}
                       <p className="mt-3 text-sm font-semibold" style={{ color: "#B0578D" }}>{sel.card.cute}</p>
                     </div>
                   )}

@@ -29,6 +29,12 @@ export function CardFront({ card, index, idPrefix = "f", hideName = false }: { c
       </g>
       {/* wobbly hand-inked frame */}
       <rect x="9" y="9" width="182" height="282" rx="10" fill="none" stroke="#8A7360" strokeWidth="1.4" opacity="0.55" filter={`url(#wc-${id})`} />
+      {card.num != null && (
+        <g>
+          <circle cx="28" cy="30" r="13" fill="#FBF6EC" stroke="#8A7360" strokeWidth="1.2" opacity="0.9" />
+          <text x="28" y="35" textAnchor="middle" fontSize="13" fontWeight="600" fill="#4A3A2E" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{card.num}</text>
+        </g>
+      )}
       <text x="100" y="263" textAnchor="middle" fontSize={hideName || card.n.length <= 15 ? 20 : 15} fontStyle="italic" fontWeight="600" fill="#4A3A2E" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{hideName ? "✦ ? ✦" : card.n}</text>
       <text x="100" y="282" textAnchor="middle" fontSize="10" letterSpacing="2" fill="#4A3A2E" opacity="0.5" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>· ✦ ·</text>
     </svg>

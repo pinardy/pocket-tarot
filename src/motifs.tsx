@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { JSX } from "react";
 import type { MotifKey, Mood, Suit, TarotCard } from "./deck";
+import { LEN_MOTIFS } from "./lenormandMotifs";
 import { C } from "./palette";
 
 /* ---------- kawaii face ---------- */
@@ -55,6 +56,8 @@ export function Sparkles({ seed = 1 }: { seed?: number }) {
 
 /* ---------- card illustrations ---------- */
 export function Motif({ m }: { m: MotifKey }): JSX.Element | null {
+  const len = LEN_MOTIFS[m];
+  if (len) return len();
   switch (m) {
     case "fool": return (
       <g>

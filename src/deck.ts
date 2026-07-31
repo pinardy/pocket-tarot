@@ -3,7 +3,14 @@ export type MotifKey =
   | "fool" | "magician" | "priestess" | "empress" | "emperor" | "hierophant"
   | "lovers" | "chariot" | "strength" | "hermit" | "wheel" | "justice"
   | "hanged" | "death" | "temperance" | "devil" | "tower" | "star"
-  | "moon" | "sun" | "judgement" | "world";
+  | "moon" | "sun" | "judgement" | "world"
+  /* lenormand symbols ("l" prefix; sun/moon/star reuse the tarot art) */
+  | "lrider" | "lclover" | "lship" | "lhouse" | "ltree" | "lclouds"
+  | "lsnake" | "lcoffin" | "lbouquet" | "lscythe" | "lwhip" | "lbirds"
+  | "lchild" | "lfox" | "lbear" | "lstork" | "ldog" | "ltower"
+  | "lgarden" | "lmountain" | "lcrossroad" | "lmice" | "lheart" | "lring"
+  | "lbook" | "lletter" | "lman" | "lwoman" | "llily" | "lkey"
+  | "lfish" | "lanchor" | "lcross";
 
 export type Mood = "happy" | "sleepy" | "worried" | "open";
 
@@ -15,9 +22,11 @@ export interface TarotCard {
   up: string;       // upright meaning
   rv: string;       // reversed meaning
   cute: string;     // cute one-liner
-  m?: MotifKey;     // major arcana illustration key
+  m?: MotifKey;     // major arcana / lenormand illustration key
   suit?: Suit;      // minor arcana suit
   rank?: number;    // minor arcana rank: 1-10 pips, 11 Page, 12 Knight, 13 Queen, 14 King
+  num?: number;     // lenormand card number (1-36), shown as a badge
+  combo?: string;   // lenormand: how the card colours its neighbours
 }
 
 export interface Draw {

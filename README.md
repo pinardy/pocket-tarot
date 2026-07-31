@@ -10,7 +10,9 @@ Mind·Body·Spirit, Celtic Cross), flip the cards, read upright/reversed
 meanings, save readings to a local journal, or export them as a
 shareable PNG. Pull a Card of the Day, browse and search all 78 cards,
 and test yourself in Learn mode — a flashcard quiz with a best-score
-streak.
+streak. A second deck — the 36-card Lenormand, with combination hints
+and line spreads (no reversals, as tradition demands) — switches in
+from the same draw and gallery views.
 
 Built with **Vite + React + TypeScript + Tailwind CSS v4 + vite-plugin-pwa**.
 
@@ -42,7 +44,9 @@ prompt appears in `preview`/production builds (not `dev`). Deploy the
 
 ```
 src/App.tsx                    main UI: tabs, spreads, cut-the-deck, question, meaning panel
-src/deck.ts                    card types + all 78 card meanings
+src/deck.ts                    card types + all 78 tarot card meanings
+src/lenormand.ts               36 Lenormand cards with combo hints
+src/lenormandMotifs.tsx        Lenormand symbol art
 src/palette.ts                 shared colours + suit tints
 src/motifs.tsx                 SVG art: kawaii faces, major motifs, minor pips, watercolour filters
 src/journal.ts                 localStorage reading journal
