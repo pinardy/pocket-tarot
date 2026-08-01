@@ -52,6 +52,8 @@ type DeckId = "tarot" | "lenormand";
 
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
+const STARS: [string, string, number][] = [["8%","12%",0],["22%","30%",1.1],["78%","10%",0.4],["90%","34%",1.6],["64%","22%",0.8],["36%","8%",2],["12%","55%",1.3],["88%","62%",0.2]];
+
 type View = "draw" | "daily" | "gallery" | "journal" | "learn";
 
 function initialView(): View {
@@ -186,7 +188,7 @@ export default function CuteTarot() {
 
       {/* ambient stars */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true" style={dim()}>
-        {[["8%","12%",0],["22%","30%",1.1],["78%","10%",0.4],["90%","34%",1.6],["64%","22%",0.8],["36%","8%",2],["12%","55%",1.3],["88%","62%",0.2]].map(([l,t,d],i)=>(
+        {STARS.map(([l,t,d],i)=>(
           <span key={i} className="twinkle absolute text-xs" style={{ left: l, top: t, animationDelay: `${d}s`, color: C.gold }}>✦</span>
         ))}
       </div>

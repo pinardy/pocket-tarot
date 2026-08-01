@@ -1,8 +1,11 @@
+import { memo } from "react";
 import type { TarotCard } from "../deck";
 import { C, CARD_BGS, SUIT_BGS } from "../palette";
 import { CardArt, Face, Sparkles, WCDefs } from "../motifs";
 
-export function CardFront({ card, index, idPrefix = "f", hideName = false }: { card: TarotCard; index: number; idPrefix?: string; hideName?: boolean }) {
+/* memoized: the watercolor filter trees are the most expensive thing the app
+   renders, and card props never change once mounted */
+export const CardFront = memo(function CardFront({ card, index, idPrefix = "f", hideName = false }: { card: TarotCard; index: number; idPrefix?: string; hideName?: boolean }) {
   const tint = card.suit ? SUIT_BGS[card.suit] : CARD_BGS[index % CARD_BGS.length];
   const id = `${idPrefix}${index}`;
   return (
@@ -39,9 +42,9 @@ export function CardFront({ card, index, idPrefix = "f", hideName = false }: { c
       <text x="100" y="282" textAnchor="middle" fontSize="10" letterSpacing="2" fill="#4A3A2E" opacity="0.5" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>· ✦ ·</text>
     </svg>
   );
-}
+});
 
-export function CardBack() {
+export const CardBack = memo(function CardBack() {
   const id = "back";
   return (
     <svg viewBox="0 0 200 300" className="w-full h-full block">
@@ -64,4 +67,4 @@ export function CardBack() {
       <text x="100" y="252" textAnchor="middle" fontSize="14" letterSpacing="4" fontStyle="italic" fill="#D9C9A8" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Pocket Tarot</text>
     </svg>
   );
-}
+});
