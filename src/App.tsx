@@ -6,7 +6,9 @@ import { LENORMAND } from "./lenormand";
 import { C } from "./palette";
 import { CardBack } from "./components/Card";
 import { FlipCard } from "./components/FlipCard";
+import { GrandTableau } from "./components/GrandTableau";
 import { saveEntry } from "./journal";
+import { moonPhase } from "./moon";
 import { playFlip, playShuffle, setSoundEnabled, soundEnabled } from "./sound";
 import { yesNoVerdict } from "./yesno";
 
@@ -44,9 +46,13 @@ const LENORMAND_SPREADS: Spread[] = [
   { id: "l3", name: "Line of three", labels: [null, null, null] },
   { id: "l5", name: "Line of five", labels: [null, null, null, null, null] },
   { id: "linterview", name: "Deck Interview", labels: INTERVIEW_LABELS },
+  { id: "lgt", name: "Grand Tableau", labels: Array<string | null>(36).fill(null) },
 ];
 
-const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 5: "five cards", 6: "six cards", 10: "ten cards", 12: "twelve cards" };
+/* unlocked only in the nights around a full moon */
+const FULL_MOON_SPREAD: Spread = { id: "fullmoon", name: "Full Moon ✦ tonight only", labels: ["What's illuminated", "What to release", "What to keep", "What to invite"] };
+
+const COUNT_WORDS: Record<number, string> = { 1: "a card", 3: "three cards", 4: "four cards", 5: "five cards", 6: "six cards", 10: "ten cards", 12: "twelve cards", 36: "all 36 cards" };
 
 type DeckId = "tarot" | "lenormand";
 
@@ -94,8 +100,9 @@ export default function CuteTarot() {
     transition: "opacity .6s ease",
   });
 
+  const moon = moonPhase();
   const cards = deckId === "tarot" ? DECK : LENORMAND;
-  const spreads = deckId === "tarot" ? SPREADS : LENORMAND_SPREADS;
+  const spreads = deckId === "tarot" ? (moon.isFull ? [...SPREADS, FULL_MOON_SPREAD] : SPREADS) : LENORMAND_SPREADS;
   const spread = spreads.find(s => s.id === spreadId) ?? spreads[0];
 
   const reset = () => {
@@ -150,6 +157,12 @@ export default function CuteTarot() {
     playFlip();
     setFlipped(f => f.map((v, j) => (j === i ? true : v)));
     setSelected(i);
+  };
+
+  const revealAll = () => {
+    buzz(15);
+    playShuffle();
+    setFlipped(f => f.map(() => true));
   };
 
   const toggleReversals = () => {
@@ -271,6 +284,9 @@ export default function CuteTarot() {
             {/* stage: idle — deck + question input */}
             {stage === "idle" && (
               <div className="flex flex-col items-center gap-4 sm:gap-6 py-1 sm:py-6">
+                <p className="text-xs font-semibold tracking-widest uppercase" style={dim({ color: C.lavender })}>
+                  {moon.emoji} {moon.name} tonight{moon.isFull && deckId === "tarot" ? " — a special spread awaits" : ""}
+                </p>
                 <div className="relative w-24 sm:w-36" style={{ aspectRatio: "2/3" }}>
                   <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ transform: "rotate(-7deg) translateX(-10px)", opacity: 0.5 }}><CardBack /></div>
                   <div className="absolute inset-0 rounded-2xl overflow-hidden" style={{ transform: "rotate(5deg) translateX(8px)", opacity: 0.75 }}><CardBack /></div>
@@ -322,13 +338,19 @@ export default function CuteTarot() {
                     “{trimmedQuestion}”
                   </p>
                 )}
-                <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
-                  {draws.map((d, i) => (
-                    <FlipCard key={`${d.index}-${i}`} draw={d} flipped={flipped[i]} onFlip={() => flip(i)}
-                      label={spread.labels[i]} dealt={dealt} delay={i * 140} />
-                  ))}
-                </div>
-                {!allFlipped && <p className="text-xs" style={{ color: C.lavender }}>Tap a card to reveal it</p>}
+                {spread.id === "lgt" ? (
+                  <GrandTableau draws={draws} flipped={flipped} selected={selected} dealt={dealt} onFlip={flip} onRevealAll={revealAll} />
+                ) : (
+                  <>
+                    <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
+                      {draws.map((d, i) => (
+                        <FlipCard key={`${d.index}-${i}`} draw={d} flipped={flipped[i]} onFlip={() => flip(i)}
+                          label={spread.labels[i]} dealt={dealt} delay={i * 140} />
+                      ))}
+                    </div>
+                    {!allFlipped && <p className="text-xs" style={{ color: C.lavender }}>Tap a card to reveal it</p>}
+                  </>
+                )}
 
                 {/* yes/no verdict */}
                 {spread.yesNo && allFlipped && (
@@ -337,8 +359,9 @@ export default function CuteTarot() {
                   </p>
                 )}
 
-                {/* meaning panel — always-mounted live region so reveals are announced */}
-                <div aria-live="polite" className="w-full">
+                {/* meaning panel — always-mounted live region so reveals are announced
+                    (the Grand Tableau renders its own house-aware panel) */}
+                {spread.id !== "lgt" && <div aria-live="polite" className="w-full">
                   {sel && (
                     <div className="w-full rounded-3xl p-5 sm:p-6" style={{ background: "rgba(255,246,232,0.96)", color: C.ink, boxShadow: "0 14px 40px rgba(0,0,0,0.35)" }}>
                       <div className="flex items-baseline justify-between gap-3 flex-wrap">
@@ -362,7 +385,7 @@ export default function CuteTarot() {
                       <p className="mt-3 text-sm font-semibold" style={{ color: "#B0578D" }}>{sel.card.cute}</p>
                     </div>
                   )}
-                </div>
+                </div>}
 
                 {/* save to journal */}
                 {allFlipped && (
